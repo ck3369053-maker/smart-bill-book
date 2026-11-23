@@ -21,9 +21,25 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 import { StoreName } from '../db/indexedDb';
 import { ShopProfile } from '../types/models';
+
+interface FirebaseAppletConfig {
+  projectId?: string;
+  appId?: string;
+  apiKey?: string;
+  authDomain?: string;
+  firestoreDatabaseId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+}
+
+const configModules = import.meta.glob<{ default: FirebaseAppletConfig }>(
+  '../../firebase-applet-config.json',
+  { eager: true }
+);
+const firebaseConfig: FirebaseAppletConfig =
+  Object.values(configModules)[0]?.default ?? {};
 
 export enum OperationType {
   CREATE = 'create',
@@ -64,7 +80,9 @@ try {
     firebaseConfig.projectId !== 'remixed-project-id'
   ) {
     app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-    dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    dbInstance = firebaseConfig.firestoreDatabaseId
+      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+      : getFirestore(app);
     authInstance = getAuth(app);
     isFirebaseConfigured = true;
   }

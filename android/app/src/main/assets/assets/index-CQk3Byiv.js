@@ -21321,6 +21321,40 @@ function validateBackupPayload(raw) {
 		payload: obj
 	};
 }
+// firebase-applet-config.json
+var firebase_applet_config_exports = /* @__PURE__ */ __exportAll({
+	apiKey: () => apiKey,
+	appId: () => appId,
+	authDomain: () => authDomain,
+	default: () => firebase_applet_config_default,
+	firestoreDatabaseId: () => firestoreDatabaseId,
+	measurementId: () => "",
+	messagingSenderId: () => messagingSenderId,
+	oAuthClientId: () => oAuthClientId,
+	projectId: () => projectId,
+	recaptchaSiteKey: () => "",
+	storageBucket: () => storageBucket
+});
+var projectId = "seventh-truth-tvr20";
+var appId = "1:324671530161:web:2bf0164b06875db5936e90";
+var apiKey = "AIzaSyBilwzo-cm_qoFuCB2GO8lxrEy0HNY9M0s";
+var authDomain = "seventh-truth-tvr20.firebaseapp.com";
+var firestoreDatabaseId = "ai-studio-555659cb-d501-479d-8e6f-b7911030b4c2";
+var storageBucket = "seventh-truth-tvr20.firebasestorage.app";
+var messagingSenderId = "324671530161";
+var oAuthClientId = "324671530161-31t1rkd3lr72d42a8mjqjdqmpujiohki.apps.googleusercontent.com";
+var firebase_applet_config_default = {
+	projectId,
+	appId,
+	apiKey,
+	authDomain,
+	firestoreDatabaseId,
+	storageBucket,
+	messagingSenderId,
+	measurementId: "",
+	oAuthClientId,
+	recaptchaSiteKey: ""
+};
 // node_modules/firebase/app/dist/esm/index.esm.js
 /**
 * @license
@@ -48486,27 +48520,16 @@ var Be = "4.20.0";
 		}, s._setSettings(n), s;
 	}), "PUBLIC").setMultipleInstances(true)), registerVersion(qe, Be, s), registerVersion(qe, Be, "esm2020");
 })();
-var firebase_applet_config_default = {
-	projectId: "seventh-truth-tvr20",
-	appId: "1:324671530161:web:2bf0164b06875db5936e90",
-	apiKey: "AIzaSyBilwzo-cm_qoFuCB2GO8lxrEy0HNY9M0s",
-	authDomain: "seventh-truth-tvr20.firebaseapp.com",
-	firestoreDatabaseId: "ai-studio-555659cb-d501-479d-8e6f-b7911030b4c2",
-	storageBucket: "seventh-truth-tvr20.firebasestorage.app",
-	messagingSenderId: "324671530161",
-	measurementId: "",
-	oAuthClientId: "324671530161-31t1rkd3lr72d42a8mjqjdqmpujiohki.apps.googleusercontent.com",
-	recaptchaSiteKey: ""
-};
 // src/services/firebase.ts
+var firebaseConfig = Object.values(/* @__PURE__ */ Object.assign({ "../../firebase-applet-config.json": firebase_applet_config_exports }))[0]?.default ?? {};
 var app = null;
 var authInstance = null;
 var dbInstance = null;
 var isFirebaseConfigured = false;
 try {
-	if (firebase_applet_config_default && firebase_applet_config_default.apiKey && firebase_applet_config_default.projectId && firebase_applet_config_default.projectId !== "remixed-project-id") {
-		app = getApps().length > 0 ? getApps()[0] : initializeApp(firebase_applet_config_default);
-		dbInstance = getFirestore(app, firebase_applet_config_default.firestoreDatabaseId);
+	if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.projectId !== "remixed-project-id") {
+		app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+		dbInstance = firebaseConfig.firestoreDatabaseId ? getFirestore(app, firebaseConfig.firestoreDatabaseId) : getFirestore(app);
 		authInstance = getAuth(app);
 		isFirebaseConfigured = true;
 	}
@@ -48518,9 +48541,9 @@ var auth = authInstance;
 var db = dbInstance;
 var firebaseReady = isFirebaseConfigured;
 var firebaseProjectInfo = {
-	projectId: firebase_applet_config_default?.projectId || "",
-	authDomain: firebase_applet_config_default?.authDomain || "",
-	databaseId: firebase_applet_config_default?.firestoreDatabaseId || "(default)"
+	projectId: firebaseConfig?.projectId || "",
+	authDomain: firebaseConfig?.authDomain || "",
+	databaseId: firebaseConfig?.firestoreDatabaseId || "(default)"
 };
 function handleFirestoreError(error, operationType, path) {
 	const currentUser = auth?.currentUser;
@@ -102617,7 +102640,7 @@ function le() {
 	}, t.allowFsRead = void 0, t.loadImageFile = t.loadFile;
 }(E.API), function(e) {
 	function r() {
-		return (i.html2canvas ? Promise.resolve(i.html2canvas) : __vitePreload(() => import("./html2canvas-BzOGtguJ.js").then((m) => /* @__PURE__ */ __toESM(m.default)), [])).catch(function(t) {
+		return (i.html2canvas ? Promise.resolve(i.html2canvas) : __vitePreload(() => import("./html2canvas-Dc6SHaY3.js").then((m) => /* @__PURE__ */ __toESM(m.default)), [])).catch(function(t) {
 			return Promise.reject(/* @__PURE__ */ new Error("Could not load html2canvas: " + t));
 		}).then(function(t) {
 			return t.default ? t.default : t;
@@ -103784,7 +103807,7 @@ function le() {
 		ignoreAnimation: !0,
 		ignoreDimensions: !0
 	}, d = this;
-	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-062YMRty.js"), [])).catch(function(t) {
+	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-COfT4DVa.js"), [])).catch(function(t) {
 		return Promise.reject(/* @__PURE__ */ new Error("Could not load canvg: " + t));
 	}).then(function(t) {
 		return t.default ? t.default : t;

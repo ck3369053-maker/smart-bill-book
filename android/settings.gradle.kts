@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SMART BILL BOOK"
+rootProject.name = "SmartBillBook"
 include(":app")
