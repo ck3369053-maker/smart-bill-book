@@ -1,0 +1,6 @@
+{
+  "name": "SMART BILL BOOK",
+  "description": "Smart Billing, Easy Business Management — GST invoicing, inventory, purchases, customers, suppliers, udhar khata, expenses, and analytics.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
