@@ -13,10 +13,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SmartBillBook.Splash">
 
-        <!-- Official Google Mobile Ads Android SDK Test App ID for development -->
+        <!-- Google AdMob App ID for SMART BILL BOOK -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="@string/admob_app_id" />
+            android:value="ca-app-pub-4100990672727786~3142806023" />
 
         <activity
             android:name=".MainActivity"

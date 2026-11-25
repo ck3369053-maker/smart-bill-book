@@ -14,10 +14,9 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        // Always defaults to Google's official Adaptive Banner TEST Ad Unit ID during development.
-        // Do NOT hardcode real production AdMob IDs in source control.
+        // Google AdMob Bottom Adaptive Banner Ad Unit ID
         val configuredBannerId = (project.findProperty("ADMOB_BANNER_AD_UNIT_ID") as String?)
-            ?: "ca-app-pub-3940256099942544/9214589741"
+            ?: "ca-app-pub-4100990672727786/9325070991"
         buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$configuredBannerId\"")
     }
 
@@ -27,11 +26,10 @@ android {
 
     buildTypes {
         debug {
-            // Official Google Mobile Ads Adaptive Banner Test Ad Unit ID
             buildConfigField(
                 "String",
                 "ADMOB_BANNER_AD_UNIT_ID",
-                "\"ca-app-pub-3940256099942544/9214589741\""
+                "\"ca-app-pub-4100990672727786/9325070991\""
             )
         }
         release {

@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import {
   Firestore,
+  FirestoreSettings,
   Timestamp,
   collection,
   deleteDoc,
@@ -16,6 +17,7 @@ import {
   getDocFromServer,
   getDocs,
   getFirestore,
+  initializeFirestore,
   query,
   serverTimestamp,
   setDoc,
@@ -34,12 +36,15 @@ interface FirebaseAppletConfig {
   messagingSenderId?: string;
 }
 
-const configModules = import.meta.glob<{ default: FirebaseAppletConfig }>(
+const configModules = import.meta.glob<FirebaseAppletConfig | { default: FirebaseAppletConfig }>(
   '../../firebase-applet-config.json',
   { eager: true }
 );
+const rawConfigModule = Object.values(configModules)[0];
 const firebaseConfig: FirebaseAppletConfig =
-  Object.values(configModules)[0]?.default ?? {};
+  rawConfigModule && 'default' in rawConfigModule && rawConfigModule.default
+    ? rawConfigModule.default
+    : (rawConfigModule as FirebaseAppletConfig | undefined) ?? {};
 
 export enum OperationType {
   CREATE = 'create',
@@ -72,6 +77,20 @@ let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
 let isFirebaseConfigured = false;
 
+function createFirestoreInstance(firebaseApp: FirebaseApp, databaseId?: string): Firestore {
+  const settings: FirestoreSettings = {
+    ignoreUndefinedProperties: true,
+    ...(typeof window !== 'undefined' ? { experimentalForceLongPolling: true } : {}),
+  };
+  try {
+    return databaseId
+      ? initializeFirestore(firebaseApp, settings, databaseId)
+      : initializeFirestore(firebaseApp, settings);
+  } catch {
+    return databaseId ? getFirestore(firebaseApp, databaseId) : getFirestore(firebaseApp);
+  }
+}
+
 try {
   if (
     firebaseConfig &&
@@ -80,9 +99,7 @@ try {
     firebaseConfig.projectId !== 'remixed-project-id'
   ) {
     app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-    dbInstance = firebaseConfig.firestoreDatabaseId
-      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-      : getFirestore(app);
+    dbInstance = createFirestoreInstance(app, firebaseConfig.firestoreDatabaseId || undefined);
     authInstance = getAuth(app);
     isFirebaseConfigured = true;
   }
@@ -130,6 +147,7 @@ export function handleFirestoreError(
 /** Mandatory startup connectivity check */
 export async function testConnection(): Promise<void> {
   if (!db) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {

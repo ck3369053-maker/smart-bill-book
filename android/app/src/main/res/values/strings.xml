@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">SMART BILL BOOK</string>
     <string name="app_tagline">Smart Billing, Easy Business Management.</string>
-    <!-- Official Google Mobile Ads Development Test IDs (Adaptive Banner Only) -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="admob_banner_ad_unit_id" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <!-- Google AdMob IDs (Bottom Adaptive Banner Only) -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-4100990672727786~3142806023</string>
+    <string name="admob_banner_ad_unit_id" translatable="false">ca-app-pub-4100990672727786/9325070991</string>
 </resources>
