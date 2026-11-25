@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, MessageCircle, Printer, Share2 } from 'lucide-react';
 import { Invoice, InvoiceTemplate, PrinterType, ShopProfile } from '../../types/models';
 import { downloadInvoicePdf } from '../../services/pdfService';
 import {
   buildInvoiceWhatsAppMessage,
   getWhatsAppHref,
-  tryNativePdfShare,
+  shareInvoicePdf,
+  shareInvoiceViaWhatsApp,
 } from '../../services/whatsappService';
 import { INVOICE_TEMPLATES } from '../../utils/constants';
 import { amountInWordsINR, formatDateIN, formatINR } from '../../utils/billingMath';
@@ -36,6 +37,7 @@ export function InvoicePreviewModal({
   if (!open || !invoice) return null;
 
   const cur = shop.currency || '₹';
+  const shopContact = shop.mobile || shop.whatsapp || '';
   const waMessage = buildInvoiceWhatsAppMessage(invoice, shop);
   const waLink = getWhatsAppHref(invoice.customerMobile, waMessage);
   const isThermal = printer === '58mm' || printer === '80mm';
@@ -52,7 +54,12 @@ export function InvoicePreviewModal({
   };
 
   const handleNativeShare = async () => {
-    const res = await tryNativePdfShare({ ...invoice, template }, shop);
+    const res = await shareInvoicePdf({ ...invoice, template }, shop, printer);
+    onNotify(res.shared ? 'success' : 'info', res.message);
+  };
+
+  const handleWhatsAppPdfShare = async () => {
+    const res = await shareInvoiceViaWhatsApp({ ...invoice, template }, shop, printer);
     onNotify(res.shared ? 'success' : 'info', res.message);
   };
 
@@ -121,47 +128,63 @@ export function InvoicePreviewModal({
             </button>
             <button
               type="button"
+              onClick={() => void handleNativeShare()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share Invoice
+            </button>
+            <button
+              type="button"
               onClick={() => setShowSharePanel((s) => !s)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors whitespace-nowrap"
             >
-              <Share2 className="w-3.5 h-3.5" />
-              WhatsApp Share
+              <MessageCircle className="w-3.5 h-3.5" />
+              WhatsApp
             </button>
           </div>
         </div>
 
-        {/* Honest WhatsApp Share Panel */}
+        {/* WhatsApp & Native PDF Share Panel */}
         {showSharePanel && (
           <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-3 no-print">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                Share Invoice via WhatsApp
+                Share Invoice PDF via WhatsApp {invoice.customerMobile ? `(${invoice.customerMobile})` : ''}
               </p>
               <span className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                WhatsApp links send message text; attach downloaded PDF if needed.
+                Attaches PDF invoice file with pre-filled customer message.
               </span>
             </div>
             <pre className="text-xs whitespace-pre-wrap font-sans bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-200/80 dark:border-emerald-900/80 text-slate-700 dark:text-slate-200">
               {waMessage}
             </pre>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleWhatsAppPdfShare()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Send PDF on WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-indigo-600 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/40 transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                Share to Other Apps (PDF)
+              </button>
               <a
                 href={waLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                Open in WhatsApp
-              </a>
-              <button
-                type="button"
-                onClick={handleNativeShare}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-emerald-600 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 transition-colors"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                Native Share (with PDF)
-              </button>
+                <ExternalLink className="w-3.5 h-3.5" />
+                WhatsApp Text Link
+              </a>
               <button
                 type="button"
                 onClick={handleCopy}
@@ -191,8 +214,12 @@ export function InvoicePreviewModal({
                   />
                 )}
                 <p className="font-bold text-sm uppercase">{shop.shopName}</p>
-                {shop.address && <p className="text-[10px] text-slate-600">{shop.address}</p>}
-                {shop.mobile && <p className="text-[10px]">Ph: {shop.mobile}</p>}
+                {shop.address && (
+                  <p className="text-[10px] text-slate-600">
+                    {[shop.address, shop.city, shop.state, shop.pinCode].filter(Boolean).join(', ')}
+                  </p>
+                )}
+                {shopContact && <p className="text-[10px]">Ph: {shopContact}</p>}
                 {shop.gstRegistered && shop.gstin && (
                   <p className="text-[10px] font-semibold">GSTIN: {shop.gstin}</p>
                 )}
@@ -204,8 +231,9 @@ export function InvoicePreviewModal({
                   <span>Bill: {invoice.invoiceNumber}</span>
                   <span>{formatDateIN(invoice.invoiceDate)}</span>
                 </div>
-                <p>Party: {invoice.customerName || 'Walk-in Customer'}</p>
+                <p>Customer: {invoice.customerName || 'Walk-in Customer'}</p>
                 {invoice.customerMobile && <p>Mob: {invoice.customerMobile}</p>}
+                {invoice.customerAddress && <p className="text-[10px] text-slate-600">Addr: {invoice.customerAddress}</p>}
               </div>
 
               <table className="w-full mb-2">
@@ -271,13 +299,18 @@ export function InvoicePreviewModal({
                   <span>Paid ({invoice.paymentMethod})</span>
                   <span>{formatINR(invoice.paidAmount, cur)}</span>
                 </div>
-                {invoice.dueAmount > 0 && (
-                  <div className="flex justify-between font-bold">
-                    <span>Due</span>
-                    <span>{formatINR(invoice.dueAmount, cur)}</span>
-                  </div>
-                )}
+                <div className={`flex justify-between ${invoice.dueAmount > 0 ? 'font-bold' : ''}`}>
+                  <span>Remaining Due</span>
+                  <span>{formatINR(invoice.dueAmount, cur)}</span>
+                </div>
               </div>
+
+              {invoice.notes && (
+                <div className="mt-2 pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-700">
+                  <p className="font-bold uppercase">Notes:</p>
+                  <p className="whitespace-pre-line">{invoice.notes}</p>
+                </div>
+              )}
 
               <p className="text-center text-[10px] text-slate-600 mt-3 pt-2 border-t border-dashed border-slate-400">
                 {shop.thankYouMessage || 'Thank you for shopping with us!'}
@@ -322,7 +355,7 @@ export function InvoicePreviewModal({
                       }`}
                     >
                       {[
-                        shop.mobile ? `Mob: ${shop.mobile}` : '',
+                        shopContact ? `Mob: ${shopContact}` : '',
                         shop.email ? shop.email : '',
                         shop.gstRegistered && shop.gstin ? `GSTIN: ${shop.gstin}` : '',
                       ]
@@ -403,11 +436,11 @@ export function InvoicePreviewModal({
                       <th className="py-2 text-left">Item Description</th>
                       {invoice.gstEnabled && <th className="py-2 text-left">HSN</th>}
                       <th className="py-2 text-right">Qty</th>
-                      <th className="py-2 text-right">Rate</th>
+                      <th className="py-2 text-right">Selling Price</th>
                       <th className="py-2 text-right">Disc</th>
                       {invoice.gstEnabled && <th className="py-2 text-right">Taxable</th>}
                       {invoice.gstEnabled && <th className="py-2 text-right">GST</th>}
-                      <th className="py-2 text-right">Total</th>
+                      <th className="py-2 text-right">Amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -449,6 +482,16 @@ export function InvoicePreviewModal({
                       {amountInWordsINR(invoice.grandTotal)}
                     </p>
                   </div>
+                  {invoice.notes && invoice.notes.trim() && (
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                        Invoice Notes
+                      </p>
+                      <p className="text-xs text-slate-700 whitespace-pre-line mt-0.5 leading-relaxed">
+                        {invoice.notes}
+                      </p>
+                    </div>
+                  )}
                   {shop.termsAndConditions && (
                     <div>
                       <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -520,11 +563,11 @@ export function InvoicePreviewModal({
                     <span>{formatINR(invoice.grandTotal, cur)}</span>
                   </div>
                   <div className="flex justify-between text-emerald-700 font-medium">
-                    <span>Paid Amount</span>
+                    <span>Paid ({invoice.paymentMethod})</span>
                     <span>{formatINR(invoice.paidAmount, cur)}</span>
                   </div>
                   <div className="flex justify-between text-red-700 font-semibold">
-                    <span>Balance Due</span>
+                    <span>Remaining Due</span>
                     <span>{formatINR(invoice.dueAmount, cur)}</span>
                   </div>
                 </div>

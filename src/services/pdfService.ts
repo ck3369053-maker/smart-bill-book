@@ -9,21 +9,64 @@ function pdfMoney(val: number): string {
   return `Rs. ${formatIndianNumber(val, 2)}`;
 }
 
-/** Generate clean A4 or Thermal (80mm / 58mm) Invoice PDF */
+function detectImageFormat(dataUrl: string): 'PNG' | 'JPEG' | 'WEBP' {
+  const lower = dataUrl.slice(0, 40).toLowerCase();
+  if (lower.includes('image/png')) return 'PNG';
+  if (lower.includes('image/jpeg') || lower.includes('image/jpg')) return 'JPEG';
+  return 'WEBP';
+}
+
+function tryAddDataUrlImage(
+  doc: jsPDF,
+  dataUrl: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): boolean {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return false;
+  const primary = detectImageFormat(dataUrl);
+  const formats: ('PNG' | 'JPEG' | 'WEBP')[] = [primary, 'PNG', 'JPEG', 'WEBP'];
+  const tried = new Set<string>();
+  for (const fmt of formats) {
+    if (tried.has(fmt)) continue;
+    tried.add(fmt);
+    try {
+      doc.addImage(dataUrl, fmt, x, y, w, h);
+      return true;
+    } catch {
+      // Try next supported jsPDF image format
+    }
+  }
+  return false;
+}
+
+/** Generate clean A4 or Thermal (80mm / 58mm) Invoice PDF (Selling Price only; Purchase Price is never rendered) */
 export function buildInvoicePdf(
   invoice: Invoice,
   shop: ShopProfile,
   printerOverride?: PrinterType
 ): jsPDF {
   const printer = printerOverride || shop.printerType || 'A4';
+  const shopContact = shop.mobile || shop.whatsapp || '';
 
   if (printer === '58mm' || printer === '80mm') {
     const widthMm = printer === '58mm' ? 58 : 80;
-    const estHeight = Math.max(130, 95 + invoice.items.length * 10);
+    const extraNotesHeight = invoice.notes ? 14 : 0;
+    const extraAddrHeight = invoice.customerAddress ? 8 : 0;
+    const extraLogoHeight = shop.logoDataUrl ? 14 : 0;
+    const estHeight = Math.max(
+      145,
+      108 + invoice.items.length * 10.5 + extraNotesHeight + extraAddrHeight + extraLogoHeight
+    );
     const doc = new jsPDF({ unit: 'mm', format: [widthMm, estHeight] });
     const margin = 3;
     const usable = widthMm - margin * 2;
-    let y = 6;
+    let y = 5;
+
+    if (shop.logoDataUrl && tryAddDataUrlImage(doc, shop.logoDataUrl, (widthMm - 11) / 2, y, 11, 11)) {
+      y += 13.5;
+    }
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(printer === '58mm' ? 9 : 11);
@@ -32,13 +75,14 @@ export function buildInvoicePdf(
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    if (shop.address) {
-      const lines = doc.splitTextToSize(`${shop.address}${shop.city ? ', ' + shop.city : ''}`, usable);
+    const shopAddr = [shop.address, shop.city, shop.state, shop.pinCode].filter(Boolean).join(', ');
+    if (shopAddr) {
+      const lines = doc.splitTextToSize(shopAddr, usable);
       doc.text(lines, widthMm / 2, y, { align: 'center' });
       y += lines.length * 3.2;
     }
-    if (shop.mobile) {
-      doc.text(`Ph: ${shop.mobile}`, widthMm / 2, y, { align: 'center' });
+    if (shopContact) {
+      doc.text(`Ph: ${shopContact}`, widthMm / 2, y, { align: 'center' });
       y += 3.2;
     }
     if (shop.gstRegistered && shop.gstin) {
@@ -59,11 +103,16 @@ export function buildInvoicePdf(
     doc.text(`Bill: ${invoice.invoiceNumber}`, margin, y);
     doc.text(formatDateIN(invoice.invoiceDate), widthMm - margin, y, { align: 'right' });
     y += 3.5;
-    doc.text(`Party: ${invoice.customerName || 'Walk-in Customer'}`, margin, y);
+    doc.text(`Customer: ${invoice.customerName || 'Walk-in Customer'}`, margin, y);
     y += 3.5;
     if (invoice.customerMobile) {
       doc.text(`Mob: ${invoice.customerMobile}`, margin, y);
       y += 3.5;
+    }
+    if (invoice.customerAddress) {
+      const custAddrLines = doc.splitTextToSize(`Addr: ${invoice.customerAddress}`, usable);
+      doc.text(custAddrLines, margin, y);
+      y += custAddrLines.length * 3.2;
     }
 
     doc.line(margin, y, widthMm - margin, y);
@@ -86,7 +135,7 @@ export function buildInvoicePdf(
       y += Math.max(4, nameLines.length * 3.2);
       doc.setFontSize(6);
       doc.text(
-        `@${formatIndianNumber(item.price, 2)}${item.gstRate > 0 ? ` +${item.gstRate}% GST` : ''}`,
+        `@${formatIndianNumber(item.price, 2)}${item.discountAmount > 0 ? ` -${formatIndianNumber(item.discountAmount, 2)}` : ''}${item.gstRate > 0 ? ` +${item.gstRate}% GST` : ''}`,
         margin,
         y - 1
       );
@@ -120,9 +169,19 @@ export function buildInvoicePdf(
       addRow(invoice.extraChargesLabel || 'Extra', formatIndianNumber(invoice.extraCharges, 2));
     }
     addRow('GRAND TOTAL', pdfMoney(invoice.grandTotal), true);
-    addRow('Paid', pdfMoney(invoice.paidAmount));
-    if (invoice.dueAmount > 0) {
-      addRow('Balance Due', pdfMoney(invoice.dueAmount), true);
+    addRow(`Paid (${invoice.paymentMethod})`, pdfMoney(invoice.paidAmount));
+    addRow('Remaining Due', pdfMoney(invoice.dueAmount), invoice.dueAmount > 0);
+
+    if (invoice.notes) {
+      y += 1.5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.text('Notes:', margin, y);
+      y += 3;
+      doc.setFont('helvetica', 'normal');
+      const noteLines = doc.splitTextToSize(invoice.notes, usable);
+      doc.text(noteLines, margin, y);
+      y += noteLines.length * 3;
     }
 
     y += 2;
@@ -168,13 +227,8 @@ export function buildInvoicePdf(
   }
 
   let leftX = margin;
-  if (shop.logoDataUrl && shop.logoDataUrl.startsWith('data:image/')) {
-    try {
-      doc.addImage(shop.logoDataUrl, 'WEBP', margin, 6, 20, 20);
-      leftX = margin + 24;
-    } catch {
-      // Fallback safely if format unsupported
-    }
+  if (shop.logoDataUrl && tryAddDataUrlImage(doc, shop.logoDataUrl, margin, 6, 20, 20)) {
+    leftX = margin + 24;
   }
 
   doc.setFont('helvetica', 'bold');
@@ -186,7 +240,7 @@ export function buildInvoicePdf(
   const addressLine = [shop.address, shop.city, shop.state, shop.pinCode].filter(Boolean).join(', ');
   if (addressLine) doc.text(addressLine.slice(0, 85), leftX, 19);
   const contactLine = [
-    shop.mobile ? `Mob: ${shop.mobile}` : '',
+    shopContact ? `Mob: ${shopContact}` : '',
     shop.email ? `Email: ${shop.email}` : '',
     shop.gstRegistered && shop.gstin ? `GSTIN: ${shop.gstin}` : '',
   ]
@@ -208,10 +262,17 @@ export function buildInvoicePdf(
   doc.setTextColor(15, 23, 42);
   let y = 42;
 
-  // Customer & Meta box
+  // Customer & Meta box (dynamically sized for multi-line customer addresses)
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  const custAddrLines = invoice.customerAddress
+    ? doc.splitTextToSize(invoice.customerAddress, pageWidth / 2 - margin - 6)
+    : [];
+  const metaBoxHeight = Math.max(25, 19 + custAddrLines.length * 4);
+
   doc.setDrawColor(226, 232, 240);
   doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, y, pageWidth - margin * 2, 24, 2, 2, 'FD');
+  doc.roundedRect(margin, y, pageWidth - margin * 2, metaBoxHeight, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
@@ -224,29 +285,33 @@ export function buildInvoicePdf(
   doc.text(invoice.customerName || 'Walk-in Customer', margin + 4, y + 11.5);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  if (invoice.customerAddress) doc.text(invoice.customerAddress.slice(0, 52), margin + 4, y + 16.5);
+  let custY = y + 16;
+  if (custAddrLines.length > 0) {
+    doc.text(custAddrLines, margin + 4, custY);
+    custY += custAddrLines.length * 4;
+  }
   const custMeta = [
     invoice.customerMobile ? `Mob: ${invoice.customerMobile}` : '',
     invoice.customerGstin ? `GSTIN: ${invoice.customerGstin}` : '',
   ]
     .filter(Boolean)
     .join('  |  ');
-  if (custMeta) doc.text(custMeta, margin + 4, y + 21);
+  if (custMeta) doc.text(custMeta, margin + 4, custY);
 
   doc.text(`Place of Supply: ${invoice.placeOfSupply || shop.state || 'Local'}`, pageWidth / 2 + 6, y + 11.5);
-  doc.text(`Payment Mode: ${invoice.paymentMethod}`, pageWidth / 2 + 6, y + 16.5);
+  doc.text(`Payment Method: ${invoice.paymentMethod}`, pageWidth / 2 + 6, y + 16.5);
   doc.text(
     `Status: ${invoice.status === 'cancelled' ? 'CANCELLED' : invoice.paymentStatus.toUpperCase()}`,
     pageWidth / 2 + 6,
-    y + 21
+    y + 21.5
   );
 
-  y += 30;
+  y += metaBoxHeight + 6;
 
-  // Item table
+  // Item table (Selling Price only — Purchase Price is never shown on customer invoices)
   const headCols = invoice.gstEnabled
-    ? ['#', 'Product / Description', 'HSN', 'Qty', 'Rate', 'Disc', 'Taxable', 'GST %', 'Tax Amt', 'Total']
-    : ['#', 'Product / Description', 'Qty', 'Unit', 'Rate', 'Disc', 'Total'];
+    ? ['#', 'Product / Description', 'HSN', 'Qty', 'Selling Price', 'Disc', 'Taxable', 'GST %', 'Tax Amt', 'Amount']
+    : ['#', 'Product / Description', 'Qty', 'Unit', 'Selling Price', 'Disc', 'Amount'];
 
   const bodyRows = invoice.items.map((item, idx) => {
     const taxAmt = item.cgst + item.sgst + item.igst;
@@ -323,6 +388,18 @@ export function buildInvoicePdf(
   doc.text(wordLines, margin, finalY + 9);
 
   let termsY = finalY + 9 + wordLines.length * 4.5 + 4;
+  if (invoice.notes && invoice.notes.trim()) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('INVOICE NOTES', margin, termsY);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(30, 41, 59);
+    const nLines = doc.splitTextToSize(invoice.notes.trim(), leftWidth);
+    doc.text(nLines, margin, termsY + 4.5);
+    termsY += 4.5 + nLines.length * 3.8 + 3;
+  }
   if (shop.termsAndConditions) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
@@ -381,18 +458,14 @@ export function buildInvoicePdf(
   }
   sy += 2;
   drawSumRow('Grand Total', pdfMoney(invoice.grandTotal), true);
-  drawSumRow('Paid Amount', pdfMoney(invoice.paidAmount));
-  drawSumRow('Balance Due', pdfMoney(invoice.dueAmount));
+  drawSumRow(`Paid (${invoice.paymentMethod})`, pdfMoney(invoice.paidAmount));
+  drawSumRow('Remaining Due', pdfMoney(invoice.dueAmount));
 
   // Signature block
   const sigY = Math.max(termsY, sy) + 12;
   if (sigY < 270) {
-    if (shop.signatureDataUrl && shop.signatureDataUrl.startsWith('data:image/')) {
-      try {
-        doc.addImage(shop.signatureDataUrl, 'WEBP', pageWidth - margin - 38, sigY - 12, 34, 12);
-      } catch {
-        // Skip invalid signature image
-      }
+    if (shop.signatureDataUrl) {
+      tryAddDataUrlImage(doc, shop.signatureDataUrl, pageWidth - margin - 38, sigY - 12, 34, 12);
     }
     doc.setDrawColor(148, 163, 184);
     doc.line(pageWidth - margin - 46, sigY + 2, pageWidth - margin, sigY + 2);

@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Download,
   Eye,
+  MessageCircle,
   Plus,
   Printer,
   Save,
   ScanBarcode,
   Search,
+  Share2,
   Trash2,
   UserPlus,
 } from 'lucide-react';
@@ -40,6 +42,7 @@ import {
   getTodayISO,
 } from '../utils/billingMath';
 import { downloadInvoicePdf } from '../services/pdfService';
+import { shareInvoicePdf, shareInvoiceViaWhatsApp } from '../services/whatsappService';
 import { BarcodeScannerModal } from '../components/common/BarcodeTools';
 import { InvoicePreviewModal } from '../components/invoice/InvoicePreviewModal';
 import { Modal, inputClass, labelClass } from '../components/common/UiPrimitives';
@@ -112,12 +115,11 @@ export function CreateBillPage() {
   const [saving, setSaving] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
 
-  // Quick add modals
+  // Quick add modals (Purchase Price stays strictly in Inventory/Products, never shown on Create Bill)
   const [quickProdOpen, setQuickProdOpen] = useState(false);
   const [quickProd, setQuickProd] = useState({
     name: '',
     sellingPrice: 0,
-    purchasePrice: 0,
     gstRate: shop?.defaultGstRate ?? 18,
     hsnCode: '',
     unit: 'PCS' as ProductUnit,
@@ -392,7 +394,7 @@ export function CreateBillPage() {
     setNotes('');
   };
 
-  const handleSave = async (afterAction: 'save' | 'print' | 'pdf' | 'preview') => {
+  const handleSave = async (afterAction: 'save' | 'print' | 'pdf' | 'share' | 'whatsapp' | 'preview') => {
     if (!shop) return;
     if (computedItems.length === 0) {
       notify('error', 'Please add at least one product to the invoice.');
@@ -405,6 +407,12 @@ export function CreateBillPage() {
 
       if (afterAction === 'pdf') {
         downloadInvoicePdf(saved, shop);
+      } else if (afterAction === 'share') {
+        const res = await shareInvoicePdf(saved, shop);
+        notify(res.shared ? 'success' : 'info', res.message);
+      } else if (afterAction === 'whatsapp') {
+        const res = await shareInvoiceViaWhatsApp(saved, shop);
+        notify(res.shared ? 'success' : 'info', res.message);
       } else if (afterAction === 'preview' || afterAction === 'print') {
         setPreviewInvoice(saved);
         if (afterAction === 'print') {
@@ -438,7 +446,7 @@ export function CreateBillPage() {
         category: 'General',
         brand: '',
         description: '',
-        purchasePrice: Number(quickProd.purchasePrice) || 0,
+        purchasePrice: 0,
         sellingPrice: Number(quickProd.sellingPrice) || 0,
         wholesalePrice: 0,
         unit: quickProd.unit,
@@ -456,7 +464,6 @@ export function CreateBillPage() {
       setQuickProd({
         name: '',
         sellingPrice: 0,
-        purchasePrice: 0,
         gstRate: shop?.defaultGstRate ?? 18,
         hsnCode: '',
         unit: 'PCS',
@@ -837,12 +844,12 @@ export function CreateBillPage() {
                 <th className="py-2 text-left font-medium">Product</th>
                 <th className="py-2 text-left font-medium w-24">HSN</th>
                 <th className="py-2 text-right font-medium w-24">Qty</th>
-                <th className="py-2 text-right font-medium w-28">Rate ({cur})</th>
+                <th className="py-2 text-right font-medium w-32">Selling Price ({cur})</th>
                 <th className="py-2 text-right font-medium w-20">Disc %</th>
                 {gstEnabled && <th className="py-2 text-right font-medium w-24">GST %</th>}
                 <th className="py-2 text-right font-medium w-28">Taxable</th>
                 {gstEnabled && <th className="py-2 text-right font-medium w-24">Tax Amt</th>}
-                <th className="py-2 text-right font-medium w-28">Total</th>
+                <th className="py-2 text-right font-medium w-28">Amount</th>
                 <th className="py-2 w-10"></th>
               </tr>
             </thead>
@@ -1191,7 +1198,7 @@ export function CreateBillPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
             <button
               type="button"
               disabled={saving}
@@ -1209,6 +1216,24 @@ export function CreateBillPage() {
             >
               <Download className="w-4 h-4" />
               Save & PDF
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave('share')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-60 whitespace-nowrap"
+            >
+              <Share2 className="w-4 h-4" />
+              Share Invoice
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSave('whatsapp')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors disabled:opacity-60 whitespace-nowrap"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp PDF
             </button>
             <button
               type="button"
@@ -1261,17 +1286,6 @@ export function CreateBillPage() {
                 required
                 value={quickProd.sellingPrice}
                 onChange={(e) => setQuickProd({ ...quickProd, sellingPrice: Number(e.target.value) })}
-                className={`${inputClass} font-mono`}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Purchase Price ({cur})</label>
-              <input
-                type="number"
-                min={0}
-                step="any"
-                value={quickProd.purchasePrice}
-                onChange={(e) => setQuickProd({ ...quickProd, purchasePrice: Number(e.target.value) })}
                 className={`${inputClass} font-mono`}
               />
             </div>

@@ -21,11 +21,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import com.smartbillbook.app.ads.BottomBannerAdController
+import com.smartbillbook.app.share.InvoiceShareController
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var bannerAdController: BottomBannerAdController
+    private lateinit var invoiceShareController: InvoiceShareController
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +44,7 @@ class MainActivity : AppCompatActivity() {
             bannerWrapper = bannerWrapper,
             bannerContainer = bannerContainer
         )
+        invoiceShareController = InvoiceShareController(this)
 
         // Serve bundled Vite production assets over a genuine HTTPS origin so ES modules,
         // IndexedDB, root-relative icons, and camera barcode scanning work reliably on Android.
@@ -100,6 +103,8 @@ class MainActivity : AppCompatActivity() {
 
         // Expose bridge so SMART BILL BOOK hides the banner on restricted screens/modals
         webView.addJavascriptInterface(AdPlacementJsBridge(), "SmartBillBookAds")
+        // Expose native PDF Sharesheet & WhatsApp PDF sharing bridge
+        webView.addJavascriptInterface(InvoiceShareJsBridge(), "SmartBillBookShare")
 
         // AdMob policy compliance: Back button navigates normally or exits without showing ANY ad
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -139,6 +144,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         bannerAdController.onDestroy()
         webView.removeJavascriptInterface("SmartBillBookAds")
+        webView.removeJavascriptInterface("SmartBillBookShare")
         webView.destroy()
         super.onDestroy()
     }
@@ -147,6 +153,38 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setBannerAllowed(allowed: Boolean, reason: String?) {
             bannerAdController.setScreenAllowed(allowed, reason)
+        }
+    }
+
+    private inner class InvoiceShareJsBridge {
+        @JavascriptInterface
+        fun isNativeShareAvailable(): Boolean = true
+
+        @JavascriptInterface
+        fun sharePdf(
+            base64Pdf: String,
+            fileName: String,
+            subject: String,
+            message: String
+        ): Boolean {
+            return invoiceShareController.sharePdf(base64Pdf, fileName, subject, message)
+        }
+
+        @JavascriptInterface
+        fun sharePdfToWhatsApp(
+            base64Pdf: String,
+            fileName: String,
+            phoneNumber: String,
+            subject: String,
+            message: String
+        ): Boolean {
+            return invoiceShareController.sharePdfToWhatsApp(
+                base64Pdf,
+                fileName,
+                phoneNumber,
+                subject,
+                message
+            )
         }
     }
 }

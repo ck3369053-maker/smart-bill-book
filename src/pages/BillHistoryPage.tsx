@@ -8,12 +8,14 @@ import {
   History,
   RotateCcw,
   Search,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Invoice, ReturnItem } from '../types/models';
 import { formatDateIN, formatINR, getTodayISO, round2 } from '../utils/billingMath';
 import { downloadInvoicePdf } from '../services/pdfService';
+import { shareInvoicePdf } from '../services/whatsappService';
 import { InvoicePreviewModal } from '../components/invoice/InvoicePreviewModal';
 import { ConfirmDialog, EmptyState, Modal, inputClass, labelClass } from '../components/common/UiPrimitives';
 
@@ -293,17 +295,30 @@ export function BillHistoryPage() {
                           <Eye className="w-4 h-4" />
                         </button>
                         {shop && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              downloadInvoicePdf(inv, shop);
-                              notify('success', `Downloaded PDF for ${inv.invoiceNumber}`);
-                            }}
-                            title="Download PDF"
-                            className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                downloadInvoicePdf(inv, shop);
+                                notify('success', `Downloaded PDF for ${inv.invoiceNumber}`);
+                              }}
+                              title="Download PDF"
+                              className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                            >
+                              <Download className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await shareInvoicePdf(inv, shop);
+                                notify(res.shared ? 'success' : 'info', res.message);
+                              }}
+                              title="Share Invoice PDF"
+                              className="p-1.5 rounded hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"
+                            >
+                              <Share2 className="w-4 h-4" />
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"
