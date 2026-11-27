@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, Check, Cloud, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Check, Upload } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
 import { BusinessCategory, ShopProfile, TaxType } from '../../types/models';
 import {
@@ -14,7 +14,7 @@ import { BrandLogo, OFFICIAL_LOGO_SRC } from '../common/BrandLogo';
 import { inputClass, labelClass } from '../common/UiPrimitives';
 
 export function ShopSetupWizard() {
-  const { saveShop, handleGoogleSignIn, user, firebaseEnabled, notify, t, language, setLanguage } = useApp();
+  const { saveShop, user, notify, t, language, setLanguage } = useApp();
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
 
@@ -149,16 +149,6 @@ export function ShopSetupWizard() {
                 हिंदी
               </button>
             </div>
-            {firebaseEnabled && !user && (
-              <button
-                type="button"
-                onClick={() => void handleGoogleSignIn()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors whitespace-nowrap"
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                Sign In & Restore
-              </button>
-            )}
           </div>
         </div>
       </header>

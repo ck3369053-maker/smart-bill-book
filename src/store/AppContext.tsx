@@ -925,7 +925,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         for (const [pid, qtyNeeded] of neededByProd.entries()) {
           const prod = productMap.get(pid);
-          if (prod && prod.currentStock < qtyNeeded) {
+          const hasTrackedStock = prod && (prod.openingStock > 0 || prod.currentStock > 0);
+          if (prod && hasTrackedStock && prod.currentStock < qtyNeeded) {
             throw new Error(
               `Insufficient stock for "${prod.name}". Available: ${prod.currentStock} ${prod.unit}, Requested: ${qtyNeeded} ${prod.unit}. (Enable negative stock in Settings if needed.)`
             );
@@ -941,7 +942,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const prod = productMap.get(item.productId);
           if (prod) {
             const prevStock = prod.currentStock;
-            const nextStock = round2(prevStock - item.quantity);
+            const isUntrackedZeroStock =
+              !shop.allowNegativeStock && prod.openingStock === 0 && prevStock === 0;
+            const nextStock = isUntrackedZeroStock ? 0 : round2(prevStock - item.quantity);
             prod.currentStock = nextStock;
             prod.updatedAt = now;
             newStockTxs.push({

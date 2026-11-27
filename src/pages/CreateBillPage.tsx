@@ -123,7 +123,6 @@ export function CreateBillPage() {
     gstRate: shop?.defaultGstRate ?? 18,
     hsnCode: '',
     unit: 'PCS' as ProductUnit,
-    openingStock: 10,
     barcode: '',
   });
 
@@ -452,9 +451,9 @@ export function CreateBillPage() {
         unit: quickProd.unit,
         gstRate: Number(quickProd.gstRate) || 0,
         hsnCode: quickProd.hsnCode.trim(),
-        openingStock: Number(quickProd.openingStock) || 0,
-        currentStock: Number(quickProd.openingStock) || 0,
-        minStock: 5,
+        openingStock: 0,
+        currentStock: 0,
+        minStock: 0,
         supplierName: '',
         expiryDate: '',
         status: 'active',
@@ -467,7 +466,6 @@ export function CreateBillPage() {
         gstRate: shop?.defaultGstRate ?? 18,
         hsnCode: '',
         unit: 'PCS',
-        openingStock: 10,
         barcode: '',
       });
       notify('success', `Product "${created.name}" created and added to bill.`);
@@ -863,8 +861,10 @@ export function CreateBillPage() {
               ) : (
                 lines.map((ln, idx) => {
                   const calc = computedItems[idx];
-                  const prodStock = products.find((p) => p.id === ln.productId)?.currentStock;
-                  const lowStockWarn = prodStock !== undefined && ln.quantity > prodStock;
+                  const prod = products.find((p) => p.id === ln.productId);
+                  const prodStock = prod?.currentStock;
+                  const hasTrackedStock = Boolean(prod && (prod.openingStock > 0 || prod.currentStock > 0));
+                  const lowStockWarn = hasTrackedStock && prodStock !== undefined && ln.quantity > prodStock;
 
                   const updateLine = (patch: Partial<DraftLine>) => {
                     setLines((prev) => prev.map((item) => (item.id === ln.id ? { ...item, ...patch } : item)));
@@ -1323,16 +1323,6 @@ export function CreateBillPage() {
                 type="text"
                 value={quickProd.hsnCode}
                 onChange={(e) => setQuickProd({ ...quickProd, hsnCode: e.target.value })}
-                className={`${inputClass} font-mono`}
-              />
-            </div>
-            <div>
-              <label className={labelClass}>Opening Stock</label>
-              <input
-                type="number"
-                min={0}
-                value={quickProd.openingStock}
-                onChange={(e) => setQuickProd({ ...quickProd, openingStock: Number(e.target.value) })}
                 className={`${inputClass} font-mono`}
               />
             </div>
