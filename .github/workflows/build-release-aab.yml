@@ -22,12 +22,12 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '24' # Node version 24 kiya gaya hai
+        node-version: '24'
 
     - name: Install dependencies
       run: npm install --legacy-peer-deps
 
-    - name: Install Capacitor Core and CLI
+    - name: Install Capacitor Core, CLI and Android
       run: npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest --legacy-peer-deps
 
     - name: Build Web App
@@ -42,8 +42,9 @@ jobs:
       run: npx cap sync android
 
     - name: Build Release AAB
-      working-directory: ./android
       run: |
+        cd android
+        if [ ! -f gradlew ]; then gradle wrapper; fi
         chmod +x gradlew
         ./gradlew bundleRelease
       env:
