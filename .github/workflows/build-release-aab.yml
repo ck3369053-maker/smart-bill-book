@@ -22,7 +22,7 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '24'
+        node-version: '24' # Node version 24 kiya gaya hai
 
     - name: Install dependencies
       run: npm install --legacy-peer-deps
@@ -32,6 +32,11 @@ jobs:
 
     - name: Build Web App
       run: npm run build
+
+    - name: Ensure www directory and copy build
+      run: |
+        mkdir -p www
+        cp -r dist/* www/ || true
 
     - name: Sync Capacitor
       run: npx cap sync android
