@@ -27,8 +27,8 @@ jobs:
     - name: Install dependencies
       run: npm install --legacy-peer-deps
 
-    - name: Install Capacitor CLI
-      run: npm install @capacitor/cli@latest
+    - name: Install Capacitor Core and CLI
+      run: npm install @capacitor/core@latest @capacitor/cli@latest --legacy-peer-deps
 
     - name: Build Web App
       run: npm run build
