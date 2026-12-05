@@ -35,7 +35,7 @@ jobs:
 
     - name: Ensure www directory and copy build
       run: |
-        mkdir -p 
+        mkdir -p www
         cp -r dist/* www/ || true
 
     - name: Sync Capacitor
