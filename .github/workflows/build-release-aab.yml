@@ -28,14 +28,14 @@ jobs:
       run: npm install --legacy-peer-deps
 
     - name: Install Capacitor Core and CLI
-      run: npm install @capacitor/core@latest @capacitor/cli@latest --legacy-peer-deps
+      run: npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest --legacy-peer-deps
 
     - name: Build Web App
       run: npm run build
 
     - name: Ensure www directory and copy build
       run: |
-        mkdir -p www
+        mkdir -p 
         cp -r dist/* www/ || true
 
     - name: Sync Capacitor
