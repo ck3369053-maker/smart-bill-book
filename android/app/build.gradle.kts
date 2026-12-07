@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.smartbillbook.app"
+    namespace = "com.ck3369053.smartbillbook"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.smartbillbook.app"
+        applicationId = "com.ck3369053.smartbillbook"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
