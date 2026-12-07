@@ -11,8 +11,12 @@ android {
         applicationId = "com.ck3369053.smartbillbook"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (project.findProperty("ANDROID_VERSION_CODE") as String?)?.toIntOrNull()
+            ?: System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull()
+            ?: 1
+        versionName = (project.findProperty("ANDROID_VERSION_NAME") as String?)?.takeIf { it.isNotBlank() }
+            ?: System.getenv("ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() }
+            ?: "1.0.0"
 
         // Google AdMob Bottom Adaptive Banner Ad Unit ID
         val configuredBannerId = (project.findProperty("ADMOB_BANNER_AD_UNIT_ID") as String?)
@@ -22,6 +26,35 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+
+    val releaseKeystorePath = (project.findProperty("RELEASE_KEYSTORE_PATH") as String?)
+        ?: System.getenv("RELEASE_KEYSTORE_PATH")
+        ?: ""
+    val releaseKeystorePassword = (project.findProperty("RELEASE_KEYSTORE_PASSWORD") as String?)
+        ?: System.getenv("RELEASE_KEYSTORE_PASSWORD")
+        ?: ""
+    val releaseKeyAlias = (project.findProperty("RELEASE_KEY_ALIAS") as String?)
+        ?: System.getenv("RELEASE_KEY_ALIAS")
+        ?: ""
+    val releaseKeyPassword = (project.findProperty("RELEASE_KEY_PASSWORD") as String?)
+        ?: System.getenv("RELEASE_KEY_PASSWORD")
+        ?: ""
+    val hasReleaseSigning = releaseKeystorePath.isNotBlank()
+        && file(releaseKeystorePath).exists()
+        && releaseKeystorePassword.isNotBlank()
+        && releaseKeyAlias.isNotBlank()
+        && releaseKeyPassword.isNotBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -38,6 +71,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
