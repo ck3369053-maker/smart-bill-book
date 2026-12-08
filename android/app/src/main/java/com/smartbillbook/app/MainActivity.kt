@@ -21,8 +21,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import com.ck3369053.smartbillbook.R
-import com.smartbillbook.app.ads.BottomBannerAdController
-import com.smartbillbook.app.share.InvoiceShareController
+import com.ck3369053.smartbillbook.ads.BottomBannerAdController
+import com.ck3369053.smartbillbook..share.InvoiceShareController
 
 class MainActivity : AppCompatActivity() {
 
