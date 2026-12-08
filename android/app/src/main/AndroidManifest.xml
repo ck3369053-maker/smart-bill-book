@@ -40,7 +40,7 @@
         </provider>
 
         <activity
-            android:name="com.smartbillbook.app.MainActivity"
+        android:name="com.ck3369053.smartbillbook.MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.SmartBillBook.Splash">
