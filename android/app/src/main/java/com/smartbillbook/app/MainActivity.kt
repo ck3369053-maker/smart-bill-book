@@ -1,4 +1,4 @@
-package com.smartbillbook.app
+package com.ck3369053.smartbillbook
 
 import android.Manifest
 import android.annotation.SuppressLint
