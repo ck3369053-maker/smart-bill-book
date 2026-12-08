@@ -1,4 +1,4 @@
-package com.smartbillbook.app.ads
+package com.ck3369053.smartbillbook.ads
 
 import android.app.Activity
 import android.os.Build
