@@ -11,12 +11,12 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdSizey
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
-import com.smartbillbook.app.BuildConfig
-import com.smartbillbook.app.R
+import com.ck3369053.smartbillbook.BuildConfig
+import com.ck3369053.smartbillbook.R
 import java.util.concurrent.Executors
 
 /**
