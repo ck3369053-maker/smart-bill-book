@@ -5,4 +5,3 @@
 -keepclassmembers class com.smartbillbook.app.MainActivity$InvoiceShareJsBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.smartbillbook.app.share.InvoiceShareController { *; }

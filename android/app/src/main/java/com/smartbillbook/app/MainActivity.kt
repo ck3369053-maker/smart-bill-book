@@ -27,7 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import com.ck3369053.smartbillbook.R
-import com.smartbillbook.app.ads.BottomBannerAdController
+import com.ck3369053.smartbillbook.ads.BottomBannerAdController
 import java.io.File
 import java.io.FileOutputStream
 
