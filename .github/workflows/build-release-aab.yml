@@ -58,11 +58,34 @@ jobs:
             exit 1
           fi
 
-          KEYSTORE_FILE="${RUNNER_TEMP}/smartbillbook-release.jks"
-          if ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is not valid Base64. Re-encode your .jks file cleanly without extra text."
-            exit 1
-          fi
+          export KEYSTORE_FILE="${RUNNER_TEMP}/smartbillbook-release.jks"
+          node -e '
+            const fs = require("fs");
+            let raw = process.env.RELEASE_KEYSTORE_BASE64 || "";
+            raw = raw.replace(/^\uFEFF/, "").trim();
+            raw = raw.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "");
+            const dataIdx = raw.indexOf("base64,");
+            if (dataIdx !== -1 && dataIdx < 120) {
+              raw = raw.slice(dataIdx + 7);
+            }
+            raw = raw.replace(/^["'\'']|["'\'']$/g, "").replace(/\s+/g, "");
+            raw = raw.replace(/-/g, "+").replace(/_/g, "/");
+            const badChars = raw.replace(/[A-Za-z0-9+/=]/g, "");
+            if (badChars.length > 0) {
+              console.error(`::error::RELEASE_KEYSTORE_BASE64 contains ${badChars.length} non-Base64 character(s) (total length: ${raw.length}). Paste ONLY the Base64 encoded output of your .jks file, not file text or commands.`);
+              process.exit(1);
+            }
+            const stripped = raw.replace(/=+$/, "");
+            if (stripped.length < 100) {
+              console.error(`::error::RELEASE_KEYSTORE_BASE64 is too short (${stripped.length} chars). A real .jks keystore Base64 is usually 2,500+ characters long.`);
+              process.exit(1);
+            }
+            const padLen = (4 - (stripped.length % 4)) % 4;
+            const normalized = stripped + "=".repeat(padLen);
+            const buf = Buffer.from(normalized, "base64");
+            fs.writeFileSync(process.env.KEYSTORE_FILE, buf);
+            console.log(`Decoded keystore successfully (${buf.length} bytes).`);
+          '
 
           if [ ! -s "$KEYSTORE_FILE" ]; then
             echo "::error::Decoded keystore file is empty. Check RELEASE_KEYSTORE_BASE64 secret."
