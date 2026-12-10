@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.ck3369053.smartbillbook"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.ck3369053.smartbillbook"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (project.findProperty("ANDROID_VERSION_CODE") as String?)?.toIntOrNull()
             ?: System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull()
             ?: 1
