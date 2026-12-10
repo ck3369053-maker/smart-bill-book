@@ -61,30 +61,65 @@ jobs:
           export KEYSTORE_FILE="${RUNNER_TEMP}/smartbillbook-release.jks"
           node -e '
             const fs = require("fs");
-            let raw = process.env.RELEASE_KEYSTORE_BASE64 || "";
-            raw = raw.replace(/^\uFEFF/, "").trim();
-            raw = raw.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "");
-            const dataIdx = raw.indexOf("base64,");
-            if (dataIdx !== -1 && dataIdx < 120) {
-              raw = raw.slice(dataIdx + 7);
+            function cleanAndDecode(input) {
+              let raw = (input || "").replace(/^\uFEFF/, "").trim();
+              raw = raw.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "");
+              const dataIdx = raw.indexOf("base64,");
+              if (dataIdx !== -1 && dataIdx < 120) {
+                raw = raw.slice(dataIdx + 7);
+              }
+              raw = raw.replace(/^["'\'']|["'\'']$/g, "").replace(/\s+/g, "");
+              raw = raw.replace(/-/g, "+").replace(/_/g, "/");
+              const badChars = raw.replace(/[A-Za-z0-9+/=]/g, "");
+              if (badChars.length > 0) {
+                return { error: `contains ${badChars.length} non-Base64 character(s) (total length: ${raw.length})` };
+              }
+              const stripped = raw.replace(/=+$/, "");
+              if (stripped.length < 100) {
+                return { error: `is too short (${stripped.length} chars; a real .jks Base64 is usually 2,500+ chars)` };
+              }
+              const padLen = (4 - (stripped.length % 4)) % 4;
+              return { buf: Buffer.from(stripped + "=".repeat(padLen), "base64") };
             }
-            raw = raw.replace(/^["'\'']|["'\'']$/g, "").replace(/\s+/g, "");
-            raw = raw.replace(/-/g, "+").replace(/_/g, "/");
-            const badChars = raw.replace(/[A-Za-z0-9+/=]/g, "");
-            if (badChars.length > 0) {
-              console.error(`::error::RELEASE_KEYSTORE_BASE64 contains ${badChars.length} non-Base64 character(s) (total length: ${raw.length}). Paste ONLY the Base64 encoded output of your .jks file, not file text or commands.`);
+
+            function isJksOrPkcs12(b) {
+              if (b.length < 4) return false;
+              const isJks = b[0] === 0xfe && b[1] === 0xed && b[2] === 0xfe && b[3] === 0xed;
+              const isPkcs12 = b[0] === 0x30 && (b[1] === 0x82 || b[1] === 0x80 || b[1] === 0x83);
+              return isJks || isPkcs12;
+            }
+
+            const first = cleanAndDecode(process.env.RELEASE_KEYSTORE_BASE64);
+            if (first.error) {
+              console.error(`::error::RELEASE_KEYSTORE_BASE64 ${first.error}. Paste ONLY the Base64 encoded output of your .jks file.`);
               process.exit(1);
             }
-            const stripped = raw.replace(/=+$/, "");
-            if (stripped.length < 100) {
-              console.error(`::error::RELEASE_KEYSTORE_BASE64 is too short (${stripped.length} chars). A real .jks keystore Base64 is usually 2,500+ characters long.`);
+
+            let buf = first.buf;
+            // Auto-unwrap if the user accidentally Base64-encoded a Base64 .txt file (double-encoded)
+            if (!isJksOrPkcs12(buf)) {
+              const innerText = buf.toString("utf8");
+              const second = cleanAndDecode(innerText);
+              if (!second.error && isJksOrPkcs12(second.buf)) {
+                console.log("Detected double-encoded Base64 keystore; automatically unwrapped inner keystore.");
+                buf = second.buf;
+              }
+            }
+
+            if (buf.length >= 4 && buf[0] === 0x30 && buf[1] === 0x82) {
+              const expectedLen = buf.readUInt16BE(2) + 4;
+              if (buf.length < expectedLen) {
+                console.error(`::error::RELEASE_KEYSTORE_BASE64 is truncated (incomplete copy-paste)! Decoded ${buf.length} bytes, but keystore needs ${expectedLen} bytes (${expectedLen - buf.length} bytes missing at the end). Copy the ENTIRE Base64 text from start to finish and update the secret.`);
+                process.exit(1);
+              }
+            } else if (!isJksOrPkcs12(buf)) {
+              const magic = buf.subarray(0, 4).toString("hex");
+              console.error(`::error::Decoded file (${buf.length} bytes, header 0x${magic}) is NOT a valid JKS or PKCS12 keystore. Make sure you Base64-encoded the actual .jks/.keystore file.`);
               process.exit(1);
             }
-            const padLen = (4 - (stripped.length % 4)) % 4;
-            const normalized = stripped + "=".repeat(padLen);
-            const buf = Buffer.from(normalized, "base64");
+
             fs.writeFileSync(process.env.KEYSTORE_FILE, buf);
-            console.log(`Decoded keystore successfully (${buf.length} bytes).`);
+            console.log(`Decoded valid keystore successfully (${buf.length} bytes).`);
           '
 
           if [ ! -s "$KEYSTORE_FILE" ]; then
