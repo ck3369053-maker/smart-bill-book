@@ -8,11 +8,11 @@ on:
       version_code:
         description: "Android versionCode (integer, must increase for every Play Store upload)"
         required: false
-        default: "1"
+        default: "8"
       version_name:
-        description: "Android versionName (e.g. 1.0.0)"
+        description: "Android versionName (e.g. 1.0.7)"
         required: false
-        default: "1.0.0"
+        default: "1.0.7"
 
 jobs:
   build-release-aab:
@@ -156,8 +156,8 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          ANDROID_VERSION_CODE: ${{ inputs.version_code || '1' }}
-          ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+          ANDROID_VERSION_CODE: ${{ inputs.version_code || '8' }}
+          ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.7' }}
         run: gradle :app:bundleRelease --stacktrace --no-daemon
 
       - name: Verify signed AAB
