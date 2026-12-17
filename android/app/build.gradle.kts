@@ -11,8 +11,8 @@ android {
         applicationId = "com.ck3369053.smartbillbook"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
 
         // Google AdMob Bottom Adaptive Banner Ad Unit ID
         val configuredBannerId = (project.findProperty("ADMOB_BANNER_AD_UNIT_ID") as String?)
